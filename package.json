@@ -1,7 +1,7 @@
 {
   "name": "gromp",
   "description": "Pick and hide elements on websites. Restore them anytime.",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "private": true,
   "license": "MIT",
   "type": "module",
