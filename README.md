@@ -20,7 +20,7 @@ Pick and hide distracting elements in Chrome and Brave. Save rules for a single 
 
 Download the Chrome ZIP from [GitHub Releases](https://github.com/boomNDS/gromp/releases) when available. Extract it into a permanent folder. Follow steps 2–4 below, selecting the extracted folder containing `manifest.json` in step 3.
 
-For a source build, install Bun and Node.js first.
+For a source build, use Node.js 24 and the Bun version in [`.tool-versions`](.tool-versions). See [local setup](CONTRIBUTING.md#run-gromp-locally) for asdf instructions.
 
 1. Run `bun install` and `bun run build` if you don't already have the build output.
 2. Open `brave://extensions` or `chrome://extensions`, enable **Developer mode**, and click **Load unpacked**.

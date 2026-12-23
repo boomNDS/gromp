@@ -4,7 +4,9 @@ For bugs and feature ideas, [open an issue](https://github.com/boomNDS/gromp/iss
 
 ## Run Gromp locally
 
-Use Git with SHA-256 repository support, Node.js 24 and Bun 1.4.2. Fork the repository and clone your fork, then run these commands at the project root.
+Use Git with SHA-256 repository support, Node.js 24 and the Bun version pinned in [`.tool-versions`](.tool-versions). Fork the repository and clone your fork.
+
+If you use asdf with the Bun plugin, run `asdf install bun` in the project root. Check `bun --version` against the pin. If a standalone installation takes precedence, run `export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"` in that terminal or use `asdf exec bun` for each command.
 
 ```sh
 bun install --frozen-lockfile
