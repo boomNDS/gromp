@@ -1,5 +1,8 @@
 import { defineConfig } from "wxt";
 export default defineConfig({
+  zip: {
+    artifactTemplate: "{{name}}-{{versionName}}-{{browser}}{{modeSuffix}}.zip",
+  },
   hooks: {
     "build:publicAssets"(wxt, files) {
       files.push({

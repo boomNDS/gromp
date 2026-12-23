@@ -206,7 +206,7 @@ test("multi-select, undo, persist by hostname, cancel and restore", async (t) =>
   const manifest = await current.evaluate(() => chrome.runtime.getManifest());
   assert.equal(
     await current.locator("#version").textContent(),
-    `v${manifest.version}`,
+    `v${manifest.version_name ?? manifest.version}`,
   );
   const [manager] = await Promise.all([
     context.waitForEvent("page"),

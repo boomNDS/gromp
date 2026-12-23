@@ -11,7 +11,8 @@ import {
 const sites = document.querySelector("#sites") as HTMLElement;
 const search = document.querySelector("input[type=search]") as HTMLInputElement;
 const version = document.querySelector("small") as HTMLElement;
-version.textContent = `v${browser.runtime.getManifest().version}`;
+const manifest = browser.runtime.getManifest();
+version.textContent = `v${manifest.version_name ?? manifest.version}`;
 function append<K extends keyof HTMLElementTagNameMap>(
   parent: HTMLElement,
   tag: K,
