@@ -1,7 +1,32 @@
-name: Release
+name: CI and release
 
 on:
+  workflow_dispatch:
+    inputs:
+      release_type:
+        description: Release type
+        type: choice
+        required: true
+        options: [patch, minor, major]
+        default: patch
+      title:
+        description: Release title (defaults to Gromp vX.Y.Z)
+        type: string
+        required: false
+      notes:
+        description: Additional release notes (Markdown)
+        type: string
+        required: false
+      prerelease:
+        description: Pre-release (beta tag only, leave main unchanged)
+        type: boolean
+        default: false
+      draft:
+        description: Keep as draft (still creates the tag and any stable version commit)
+        type: boolean
+        default: false
   push:
+    branches: [main]
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
 
 permissions:
@@ -9,25 +34,123 @@ permissions:
 
 jobs:
   verify:
-    if: github.event.created
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'push' && github.event.created)
     uses: ./.github/workflows/ci.yml
+    with:
+      bump: ${{ inputs.release_type || '' }}
+      beta: ${{ inputs.prerelease && format('{0}', github.run_number) || '' }}
+
+  prepare:
+    needs: verify
+    if: github.event_name == 'push' && github.ref_type == 'branch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    concurrency: release-please-${{ github.ref }}
+    outputs:
+      tag: ${{ steps.release.outputs.tag_name }}
+      created: ${{ steps.release.outputs.release_created }}
+      sha: ${{ steps.release.outputs.sha }}
+    steps:
+      - name: Update release PR or create a draft after merge
+        id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
 
   publish:
-    needs: verify
+    needs: [verify, prepare]
+    if: >-
+      !cancelled() && needs.verify.result == 'success' &&
+      (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' ||
+      (needs.prepare.result == 'success' && needs.prepare.outputs.created == 'true'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: gromp-chrome
-      - name: Publish GitHub release
+          path: assets
+      - name: Verify assets and publish release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.prepare.outputs.tag || github.ref_name }}
+          RELEASE_SHA: ${{ needs.prepare.outputs.sha }}
+          BUMP: ${{ inputs.release_type }}
+          BETA: ${{ inputs.prerelease && format('{0}', github.run_number) || '' }}
+          TITLE: ${{ inputs.title }}
+          NOTES: ${{ inputs.notes }}
+          DRAFT: ${{ inputs.draft }}
         run: |
-          archive="gromp-${GITHUB_REF_NAME#v}-chrome.zip"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            TAG=$(node .github/scripts/manual-version.mjs "$BUMP" "$BETA")
+          fi
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]
+          cd assets
+          archive="gromp-${TAG#v}-chrome.zip"
           unzip -tq "$archive"
-          gh release create "$GITHUB_REF_NAME" "$archive" \
-            --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "Gromp $GITHUB_REF_NAME" --generate-notes
+          sha256sum "$archive" > "$archive.sha256"
+          sha256sum --check "$archive.sha256"
+
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            git add ../package.json ../.release-please-manifest.json ../CHANGELOG.md
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "chore(release): prepare $TAG"
+            refs=("HEAD:refs/tags/$TAG")
+            if [[ -z "$BETA" ]]; then
+              refs+=("HEAD:refs/heads/main")
+            fi
+            # A failed upload can be retried only for the exact same release tree and parent.
+            if git ls-remote --exit-code origin "refs/tags/$TAG" >/dev/null; then
+              git fetch origin "refs/tags/$TAG"
+              test "$(git rev-parse FETCH_HEAD^)" = "$GITHUB_SHA"
+              git diff --exit-code HEAD FETCH_HEAD
+            else
+              git push --atomic origin "${refs[@]}"
+            fi
+          fi
+
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == branch ]]; then
+            test "$RELEASE_SHA" = "$GITHUB_SHA"
+            test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+            gh release view "$TAG" --json body --jq .body > notes.md
+          else
+            gh api "repos/$GH_REPO/releases/generate-notes" -f tag_name="$TAG" --jq .body > notes.md
+          fi
+
+          if [[ -n "$NOTES" ]]; then
+            printf '\n%s\n' "$NOTES" >> notes.md
+          fi
+          cat >> notes.md <<EOF_NOTES
+
+          ## Install in Chrome or Brave
+
+          1. Download **$archive** and its checksum file from Assets.
+          2. Verify the download with \`shasum -a 256 -c $archive.sha256\` and extract the ZIP.
+          3. Open \`chrome://extensions\` or \`brave://extensions\` and enable **Developer mode**.
+          4. Choose **Load unpacked** and select the extracted folder containing \`manifest.json\`.
+
+          [Usage guide](https://github.com/$GH_REPO/blob/$TAG/README.md) · [Report a bug](https://github.com/$GH_REPO/issues/new/choose)
+          EOF_NOTES
+
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == branch ]]; then
+            gh release upload "$TAG" "$archive" "$archive.sha256" --clobber
+            gh release edit "$TAG" --title "Gromp $TAG" --notes-file notes.md --draft=false
+          else
+            flags=()
+            if [[ -n "$BETA" ]]; then flags+=(--prerelease --latest=false); fi
+            if [[ "$DRAFT" == true ]]; then flags+=(--draft); fi
+            gh release create "$TAG" "$archive" "$archive.sha256" "${flags[@]}" \
+              --verify-tag --title="${TITLE:-Gromp $TAG}" --notes-file notes.md
+          fi

@@ -3,9 +3,14 @@ name: CI
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [main]
   workflow_call:
+    inputs:
+      bump:
+        type: string
+        default: ""
+      beta:
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -25,28 +30,37 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: .tool-versions
+      - name: Prepare manual release version
+        if: inputs.bump != ''
+        env:
+          BUMP: ${{ inputs.bump }}
+          BETA: ${{ inputs.beta }}
+        run: node .github/scripts/manual-version.mjs "$BUMP" "$BETA"
       - run: bun install --frozen-lockfile
       - run: bun run check
       - name: Build and verify the release archive
         run: |
           version=$(node -p "require('./package.json').version")
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]
           if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
             echo "::error::The release tag must match v$version from package.json"
             exit 1
           fi
+          test "$(node -p "require('./.release-please-manifest.json')['.']")" = "$version"
           bun run zip
           archive=".output/gromp-$version-chrome.zip"
           unzip -q "$archive" -d "$RUNNER_TEMP/extension"
           diff -r .output/chrome-mv3 "$RUNNER_TEMP/extension"
           cmp LICENSE "$RUNNER_TEMP/extension/LICENSE"
-          test "$(node -p "require('./.output/chrome-mv3/manifest.json').version")" = "$version"
+          manifest=./.output/chrome-mv3/manifest.json
+          test "$(node -p "require('$manifest').version")" = "${version%%-*}"
+          test "$(node -p "require('$manifest').version_name ?? require('$manifest').version")" = "$version"
           echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
       - run: bunx playwright install --with-deps chromium
       - name: Test the packaged extension in Chromium
         run: node --test tests/*.test.mjs
       - name: Save verified ZIP
-        if: github.ref_type == 'tag'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: gromp-chrome
