@@ -65,6 +65,16 @@ test("multi-select, undo, persist by hostname, cancel and restore", async (t) =>
     const [left, top, , , right, bottom] = await buttonBounds(name);
     await page.mouse.click((left + right) / 2, (top + bottom) / 2);
   }
+  async function resize(width, height) {
+    await page.setViewportSize({ width, height });
+    // Let the resize handler and ResizeObserver finish before reading coordinates.
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    );
+  }
   const banner = page.locator("aside");
   const link = page.locator("a");
   const sidebar = page.locator(".sidebar");
@@ -104,13 +114,13 @@ test("multi-select, undo, persist by hostname, cancel and restore", async (t) =>
   assert.ok(x > 700 && y < 140);
   await page.locator("#covered").click();
   await buttonBounds("Hide 3");
-  await page.setViewportSize({ width: 500, height: 360 });
+  await resize(500, 360);
   const [, , right, , , bottom] = await buttonBounds("Hide 3");
   assert.ok(right <= 500 && bottom <= 360);
   await toolbar("Undo");
   await toolbar("Move toolbar");
   assert.ok((await buttonBounds("Move toolbar"))[1] > 180);
-  await page.setViewportSize({ width: 1280, height: 720 });
+  await resize(1280, 720);
   await toolbar("Undo");
   await toolbar("Hide 1");
   await banner.waitFor(hidden);
