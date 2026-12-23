@@ -2,6 +2,7 @@
 
 # Gromp
 
+[![CI](https://github.com/boomNDS/gromp/actions/workflows/ci.yml/badge.svg)](https://github.com/boomNDS/gromp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Version 0.6.1](https://img.shields.io/badge/version-0.6.1-FFDA64?style=flat)](#releases)
 [![WXT](https://img.shields.io/badge/WXT-087F5B?style=flat)](https://wxt.dev/)
@@ -16,6 +17,8 @@ Pick and hide distracting elements in Chrome and Brave. Save rules for a single 
 ![Gromp popup showing two hidden elements and their restore controls](docs/popup.png)
 
 ## Install locally
+
+Download the Chrome ZIP from [GitHub Releases](https://github.com/boomNDS/gromp/releases) when available. Extract it into a permanent folder. Follow steps 2–4 below, selecting the extracted folder containing `manifest.json` in step 3.
 
 For a source build, install Bun and Node.js first.
 
@@ -73,6 +76,10 @@ In **Manage sites**, choose **Export JSON** to save a local backup. The file con
 - `bunx playwright install chromium` installs the test browser. Alternatively set `CHROMIUM_PATH` to an existing Chrome for Testing executable.
 - `bun run test` builds and runs the extension in an isolated Chromium profile against local test fixtures.
 - `bun run zip` packages the extension in `.output/`.
+
+## Community
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, pull requests and the release process. [Report a bug or request a feature](https://github.com/boomNDS/gromp/issues/new/choose). For sensitive reports, follow the [security policy](SECURITY.md). The [privacy policy](PRIVACY.md) explains permissions, local data and backups.
 
 ## License
 
