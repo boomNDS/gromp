@@ -1,0 +1,23 @@
+{
+  "name": "gromp",
+  "description": "Pick and hide elements on websites. Restore them anytime.",
+  "version": "0.6.1",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "zip": "wxt zip",
+    "check": "biome check . && wxt prepare && tsc --noEmit",
+    "test": "bun run build && node --test tests/*.test.mjs",
+    "lint": "biome lint .",
+    "format": "biome format --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "wxt": "^0.21.5"
+  }
+}
