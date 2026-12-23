@@ -2,9 +2,9 @@
 
 # Gromp
 
-[![CI](https://github.com/boomNDS/gromp/actions/workflows/ci.yml/badge.svg)](https://github.com/boomNDS/gromp/actions/workflows/ci.yml)
+[![CI](https://github.com/boomNDS/gromp/actions/workflows/release.yml/badge.svg)](https://github.com/boomNDS/gromp/actions/workflows/release.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version 0.6.1](https://img.shields.io/badge/version-0.6.1-FFDA64?style=flat)](#releases)
+[![Latest release](https://img.shields.io/github/v/release/boomNDS/gromp?color=FFDA64&label=version)](https://github.com/boomNDS/gromp/releases/latest)
 [![WXT](https://img.shields.io/badge/WXT-087F5B?style=flat)](https://wxt.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Bun](https://img.shields.io/badge/Bun-24231F?style=flat&logo=bun&logoColor=white)](https://bun.sh/)
@@ -18,7 +18,7 @@ Pick and hide distracting elements in Chrome and Brave. Save rules for a single 
 
 ## Install locally
 
-Download the Chrome ZIP from [GitHub Releases](https://github.com/boomNDS/gromp/releases) when available. Extract it into a permanent folder. Follow steps 2–4 below, selecting the extracted folder containing `manifest.json` in step 3.
+Download the Chrome ZIP from [GitHub Releases](https://github.com/boomNDS/gromp/releases). Extract it into a permanent folder. Follow steps 2–4 below, selecting the extracted folder containing `manifest.json` in step 3.
 
 For a source build, use Node.js 24 and the Bun version in [`.tool-versions`](.tool-versions). See [local setup](CONTRIBUTING.md#run-gromp-locally) for asdf instructions.
 
@@ -62,11 +62,7 @@ In **Manage sites**, choose **Export JSON** to save a local backup. The file con
 
 ## Releases
 
-- **0.6.1** introduces the Gromp monster in the browser toolbar, popup, picker, and site manager.
-- **0.6.0** adds a draggable picker toolbar and a one-click top/bottom switch.
-- **0.5.0** adds JSON backups, unmatched rule indicators, and the picker keyboard shortcut.
-- **0.4.0** adds labels, similar element selection, and the right-click action.
-- **0.3.0** adds site and rule toggles and highlighted previews. Earlier selector lists load automatically.
+Read the [changelog](CHANGELOG.md) or [download the latest release](https://github.com/boomNDS/gromp/releases/latest). For releases after v0.6.1, download both the ZIP and its `.sha256` file into the same directory. Run `shasum -a 256 -c gromp-VERSION-chrome.zip.sha256` with the actual version number before extracting the ZIP.
 
 ## Development
 

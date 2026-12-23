@@ -31,4 +31,4 @@ Keep this guide current as the project grows. Add setup and verification command
 - Keep page interaction and hostname-scoped storage in `entrypoints/content.ts` and popup UI in `entrypoints/popup/`. Treat page content as untrusted. Keep rules local.
 - Run `bun run format` and `bun run check`. For extension behavior, run `bun run test` with Chromium installed as described in the README.
 - Use `bun run build` for Chrome. WXT generates `.wxt/` and `.output/`. Edit the sources instead of generated files.
-- For releases, update the version in `package.json` to reflect the changes. Verify the generated manifest and ZIP match. The popup and site manager read the version from the manifest.
+- Use Conventional Commits. Release Please updates `package.json`, `.release-please-manifest.json`, and `CHANGELOG.md` in a release PR. Verify the generated manifest and ZIP match. The popup and site manager read the version from the manifest.

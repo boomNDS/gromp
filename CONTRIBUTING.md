@@ -40,15 +40,25 @@ Open a pull request against `main`. Describe how to verify it and include redact
 
 ## Release process for maintainers
 
-1. Update the version in `package.json`, the README badge and release notes. Merge the changes into `main` and wait for CI to pass.
-2. From the verified commit, push a new tag matching the package version.
+Enable **Allow GitHub Actions to create and approve pull requests** under [Settings → Actions → General](https://github.com/boomNDS/gromp/settings/actions) if it is disabled. Release Please uses the built-in GitHub token. Review and merge release PRs yourself.
 
-   ```sh
-   version=$(node -p "require('./package.json').version")
-   git tag -a "v$version" -m "Gromp v$version"
-   git push origin "v$version"
-   ```
+1. Merge changes into `main` with [Conventional Commit](https://www.conventionalcommits.org/) subjects. Use `fix(picker): keep the toolbar visible` for a patch, `feat(rules): add search` for a minor version, or `feat(rules)!: replace the backup format` for a breaking major version. Use the same format for squash commit titles.
+2. After checks pass, [Release Please](https://github.com/googleapis/release-please-action) opens or updates a release PR for releasable changes. Documentation and CI changes alone do not trigger a version bump.
+3. Review the proposed `package.json` version, `.release-please-manifest.json` and `CHANGELOG.md`. If GitHub requests approval to run checks, review the changes before approving. Squash and merge the release PR when ready.
+4. The [release workflow](https://github.com/boomNDS/gromp/actions/workflows/release.yml) tests the merged build, creates the tag and a draft, then attaches the verified ZIP and SHA-256 checksum before publishing. Check [Releases](https://github.com/boomNDS/gromp/releases) for both downloads. Browser store submission stays manual.
 
-3. Check the [Release workflow](https://github.com/boomNDS/gromp/actions/workflows/release.yml) and the published ZIP. Only stable `vMAJOR.MINOR.PATCH` tags qualify. The workflow uses GitHub's built-in token. It does not submit the extension to a browser store.
+If publishing fails after the draft is created, rerun only the failed jobs on that run. Avoid moving an existing tag. For an emergency manual release, the workflow also accepts a new stable `vMAJOR.MINOR.PATCH` tag on a commit whose package and release manifest versions both match. Use only one release path per version.
 
-If a published build needs a fix, ship a new version so the previous download stays reproducible.
+### Manual release
+
+Go to [Actions → CI and release](https://github.com/boomNDS/gromp/actions/workflows/release.yml), select **Run workflow** and choose `main`. Use this instead of merging a Release Please PR for the same version. Close any superseded release PR.
+
+| Input                    | Behavior                                                                                            |
+| ------------------------ | --------------------------------------------------------------------------------------------------- |
+| Release type             | Patch by default. From 0.6.1, patch gives 0.6.2, minor gives 0.7.0 and major gives 1.0.0.           |
+| Release title            | Leave blank for `Gromp vX.Y.Z`.                                                                     |
+| Additional release notes | Optional Markdown appended to the generated notes.                                                  |
+| Pre-release              | Creates a beta tag such as `v0.6.2-beta.42` using the workflow run number. Leaves `main` unchanged. |
+| Keep as draft            | Leaves the GitHub release unpublished. The tag and any stable version commit are still pushed.      |
+
+After checks pass, a stable manual release pushes the version commit and tag together. This requires permission to push to `main`. If branch protection requires pull requests, use the Release Please PR flow for stable versions. To preview without changing `main`, select both **Pre-release** and **Keep as draft**. The beta tag will still be visible.
