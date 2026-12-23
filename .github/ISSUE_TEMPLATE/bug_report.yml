@@ -1,0 +1,55 @@
+name: Bug report
+description: Report a problem with Gromp.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Use sample URLs and redact screenshots. Keep personal backups out of reports.
+        For vulnerabilities, follow the [security policy](https://github.com/boomNDS/gromp/security/policy).
+  - type: input
+    id: version
+    attributes:
+      label: Gromp version
+      description: Check the popup footer.
+      placeholder: v0.6.1
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser version and operating system
+      placeholder: Brave 1.x on macOS
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Rule scope
+      options:
+        - Entire website
+        - This page only
+        - Both
+        - Unsure or unrelated
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include a public example or a minimal HTML snippet if useful.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Include any relevant redacted errors or screenshots.
+    validations:
+      required: true
